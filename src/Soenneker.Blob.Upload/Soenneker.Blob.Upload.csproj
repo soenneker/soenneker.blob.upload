@@ -42,6 +42,6 @@
         <None Include="..\..\LICENSE" Pack="true" PackagePath="\" />
         <None Include="..\..\icon.png" Pack="true" PackagePath="\" />
         <PackageReference Include="Soenneker.Blob.Sas" Version="11.0.3178" />
-        <PackageReference Include="Soenneker.Utils.MemoryStream" Version="11.0.1646" />
+        <PackageReference Include="Soenneker.Utils.MemoryStream" Version="11.0.1647" />
     </ItemGroup>
 </Project>
