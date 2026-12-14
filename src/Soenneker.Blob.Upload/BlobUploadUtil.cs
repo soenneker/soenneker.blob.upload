@@ -35,7 +35,7 @@ public sealed class BlobUploadUtil : IBlobUploadUtil
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        using MemoryStream stream = await _memoryStreamUtil.Get(bytes, cancellationToken).NoSync();
+        using var stream = new MemoryStream(bytes, writable: false);
         return await Upload(containerName, relativeUrl, stream, contentType, publicAccessType, cancellationToken).NoSync();
     }
 
@@ -53,7 +53,8 @@ public sealed class BlobUploadUtil : IBlobUploadUtil
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        _logger.LogInformation("Uploading file to blob {containerName}/{relativeUrl} ...", containerName, relativeUrl);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Uploading file to blob {containerName}/{relativeUrl} ...", containerName, relativeUrl);
         BlobClient blobClient = await _blobClientUtil.Get(containerName, relativeUrl, publicAccessType, cancellationToken).NoSync();
 
         BlobHttpHeaders? blobHttpHeaders = GetBlobHeaders(contentType);
@@ -79,7 +80,8 @@ public sealed class BlobUploadUtil : IBlobUploadUtil
     {
         cancellationToken.ThrowIfCancellationRequested();
 
-        _logger.LogInformation("Uploading Blob to container ({containerName}), path {relativeUrl} ...", containerName, relativeUrl);
+        if (_logger.IsEnabled(LogLevel.Information))
+            _logger.LogInformation("Uploading Blob to container ({containerName}), path {relativeUrl} ...", containerName, relativeUrl);
         BlobClient blobClient = await _blobClientUtil.Get(containerName, relativeUrl, publicAccessType, cancellationToken).NoSync();
 
         BlobHttpHeaders? blobHttpHeaders = GetBlobHeaders(contentType);
