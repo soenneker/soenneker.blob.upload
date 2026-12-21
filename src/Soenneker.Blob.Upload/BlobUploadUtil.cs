@@ -1,4 +1,5 @@
-﻿using System.IO;
+﻿using System;
+using System.IO;
 using System.Threading;
 using System.Threading.Tasks;
 using Azure;
@@ -17,6 +18,18 @@ namespace Soenneker.Blob.Upload;
 /// <inheritdoc cref="IBlobUploadUtil"/>
 public sealed class BlobUploadUtil : IBlobUploadUtil
 {
+    private static readonly Action<ILogger, string, string, Exception?> _logUploadingFile =
+        LoggerMessage.Define<string, string>(LogLevel.Information, default, "Uploading file to blob {containerName}/{relativeUrl} ...", new LogDefineOptions { SkipEnabledCheck = true });
+
+    private static readonly Action<ILogger, string, string, Exception?> _logUploadedFile =
+        LoggerMessage.Define<string, string>(LogLevel.Debug, default, "Finished file upload to blob {containerName}/{relativeUrl}", new LogDefineOptions { SkipEnabledCheck = true });
+
+    private static readonly Action<ILogger, string, string, Exception?> _logUploadingStream =
+        LoggerMessage.Define<string, string>(LogLevel.Information, default, "Uploading Blob to container ({containerName}), path {relativeUrl} ...", new LogDefineOptions { SkipEnabledCheck = true });
+
+    private static readonly Action<ILogger, string, string, Exception?> _logUploadedStream =
+        LoggerMessage.Define<string, string>(LogLevel.Debug, default, "Finished Blob upload to container ({containerName}), path {relativeUrl}", new LogDefineOptions { SkipEnabledCheck = true });
+
     private readonly IBlobClientUtil _blobClientUtil;
     private readonly ILogger<BlobUploadUtil> _logger;
     private readonly IMemoryStreamUtil _memoryStreamUtil;
@@ -54,7 +67,7 @@ public sealed class BlobUploadUtil : IBlobUploadUtil
         cancellationToken.ThrowIfCancellationRequested();
 
         if (_logger.IsEnabled(LogLevel.Information))
-            _logger.LogInformation("Uploading file to blob {containerName}/{relativeUrl} ...", containerName, relativeUrl);
+            _logUploadingFile(_logger, containerName, relativeUrl, null);
         BlobClient blobClient = await _blobClientUtil.Get(containerName, relativeUrl, publicAccessType, cancellationToken).NoSync();
 
         BlobHttpHeaders? blobHttpHeaders = GetBlobHeaders(contentType);
@@ -62,7 +75,7 @@ public sealed class BlobUploadUtil : IBlobUploadUtil
         Response<BlobContentInfo> response = await blobClient.UploadAsync(absolutePath, blobHttpHeaders, cancellationToken: cancellationToken).NoSync();
 
         if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("Finished file upload to blob {containerName}/{relativeUrl}", containerName, relativeUrl);
+            _logUploadedFile(_logger, containerName, relativeUrl, null);
 
         return response;
     }
@@ -81,7 +94,7 @@ public sealed class BlobUploadUtil : IBlobUploadUtil
         cancellationToken.ThrowIfCancellationRequested();
 
         if (_logger.IsEnabled(LogLevel.Information))
-            _logger.LogInformation("Uploading Blob to container ({containerName}), path {relativeUrl} ...", containerName, relativeUrl);
+            _logUploadingStream(_logger, containerName, relativeUrl, null);
         BlobClient blobClient = await _blobClientUtil.Get(containerName, relativeUrl, publicAccessType, cancellationToken).NoSync();
 
         BlobHttpHeaders? blobHttpHeaders = GetBlobHeaders(contentType);
@@ -89,7 +102,7 @@ public sealed class BlobUploadUtil : IBlobUploadUtil
         Response<BlobContentInfo> response = await blobClient.UploadAsync(content, blobHttpHeaders, cancellationToken: cancellationToken).NoSync();
 
         if (_logger.IsEnabled(LogLevel.Debug))
-            _logger.LogDebug("Finished Blob upload to container ({containerName}), path {relativeUrl}", containerName, relativeUrl);
+            _logUploadedStream(_logger, containerName, relativeUrl, null);
 
         return response;
     }
